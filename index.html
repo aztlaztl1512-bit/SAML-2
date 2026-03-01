@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>النموذج (2) المطور - أ/ عبدالعزيز الفيفي</title>
+    <style>
+        :root { 
+            --primary: #2e7d32; --secondary: #37474f; --accent: #d84315; 
+            --bg: #f1f8e9; --white: #ffffff; --correct: #1b5e20; --wrong: #b71c1c;
+            --light-green: #f1f8e9; --feedback-bg: #e8f5e9;
+        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); display: flex; justify-content: center; padding: 20px; color: #333; overflow-x: hidden; }
+        
+        #protection-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; color: #ff5252; z-index: 100000; display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+
+        .quiz-card { background: var(--white); width: 100%; max-width: 1000px; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); border-top: 15px solid var(--primary); padding: 35px; position: relative; }
+        .header { text-align: center; border-bottom: 3px solid #e0e0e0; margin-bottom: 25px; padding-bottom: 20px; }
+        
+        .status-area { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; background: #fafafa; padding: 15px; border-radius: 12px; border: 1px solid #eee; }
+        .q-badge { background: var(--primary); color: white; padding: 8px 20px; border-radius: 50px; font-weight: bold; }
+        
+        .timer-circle { font-weight: 900; font-size: 1.4rem; color: var(--primary); width: 60px; height: 60px; border: 4px solid #eee; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: 0.3s; }
+        .timer-low { color: var(--wrong); border-color: var(--wrong); animation: pulse 0.6s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+        .passage-box { background: #fffde7; padding: 25px; border-radius: 15px; border-right: 10px solid var(--accent); margin-bottom: 25px; line-height: 2; font-size: 1.2rem; text-align: justify; }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 25px 0; }
+        .opt-btn { padding: 20px; border: 2px solid #efefef; border-radius: 15px; cursor: pointer; transition: 0.3s; font-weight: 600; background: #fff; text-align: center; font-size: 1.1rem; }
+        .opt-btn:hover { border-color: var(--primary); background: #f1f8e9; }
+        .correct { background: var(--correct) !important; color: white; border-color: var(--correct) !important; }
+        .wrong { background: var(--wrong) !important; color: white; border-color: var(--wrong) !important; }
+        
+        .expanded-feedback { margin-top: 20px; padding: 25px; border-radius: 12px; display: none; background: var(--feedback-bg); border-right: 8px solid var(--primary); animation: slideIn 0.4s ease-out; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .fb-header { font-weight: bold; color: var(--primary); font-size: 1.2rem; margin-bottom: 10px; display: block; }
+
+        .btn-main { background: var(--primary); color: white; padding: 18px 60px; border: none; border-radius: 12px; cursor: pointer; font-size: 1.2rem; font-weight: bold; transition: 0.3s; }
+        .hidden { display: none !important; }
+
+        .log-card { padding: 20px; margin-bottom: 15px; border-radius: 15px; border-right: 15px solid; background: #fff; position: relative; border: 1px solid #eee; }
+        .log-correct { border-right-color: var(--correct); }
+        .log-wrong { border-right-color: var(--wrong); }
+        
+        .watermark { position: absolute; bottom: 5px; left: 10px; font-size: 10px; color: rgba(0,0,0,0.1); font-weight: bold; }
+        @media (max-width: 600px) { .options-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+<div id="protection-layer">
+    <h1>⚠️ انتهاك صريح لحقوق الملكية</h1>
+    <p>هذا المحتوى محمي للأستاذ: عبدالعزيز الفيفي. لا يسمح بالتعديل عليه.</p>
+</div>
+
+<div class="quiz-card" id="quiz-container">
+    <div class="header">
+        <h3 id="signature" style="margin:0; color:var(--primary);">أ / عبدالعزيز الفيفي - ثانوية الأمير عبدالمجيد</h3>
+        <h2 style="margin:10px 0;">نموذج (2) المطور - التغذية الراجعة الشاملة (40 سؤالاً)</h2>
+    </div>
+
+    <div id="start-screen" style="text-align: center;">
+        <p style="font-size: 1.2rem; color: #555;">أهلاً بك في النموذج الثاني. تم تعزيز هذا النموذج بشروحات تفصيلية لكل سؤال وبدون رموز خيارات.</p>
+        <input type="text" id="studentNameInput" placeholder="أدخل اسمك الكريم..." style="width: 80%; padding: 20px; border-radius: 12px; border: 2px solid #ddd; text-align: center; font-size: 1.3rem; margin-bottom: 30px; outline: none;">
+        <br><button class="btn-main" onclick="beginQuiz()">ابدأ الآن 🚀</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div class="status-area">
+            <div>👤 المتدرب: <span id="user-name-label" style="font-weight: bold; color: var(--primary);"></span></div>
+            <div class="q-badge" id="q-progress-label"></div>
+            <div id="timer-label" class="timer-circle">45</div>
+        </div>
+        
+        <div id="passage-container" class="passage-box hidden"></div>
+        <div id="question-label" style="font-size: 1.5rem; font-weight: bold; margin-bottom: 25px; text-align: center; color: #111;"></div>
+        
+        <div id="options-container" class="options-grid"></div>
+        
+        <div id="feedback-box" class="expanded-feedback">
+            <span class="fb-header" id="fb-status-label"></span>
+            <div id="fb-text-body" style="line-height: 1.7; color: #444;"></div>
+        </div>
+        
+        <div style="text-align: center; margin-top: 35px;">
+            <button id="next-btn" class="btn-main hidden" onclick="handleNext()">السؤال التالي ⮕</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <div style="text-align: center; background: linear-gradient(135deg, var(--primary), #1b5e20); color: white; padding: 45px; border-radius: 20px; margin-bottom: 35px;">
+            <h1 id="score-text" style="margin: 0; font-size: 4rem;"></h1>
+            <p id="congrats-text" style="font-size: 1.4rem; margin-top: 15px;"></p>
+            <p>إشراف المعلم: أ / عبدالعزيز الفيفي</p>
+        </div>
+        <h3>📚 تقرير التحليل التعليمي (التغذية الراجعة):</h3>
+        <div id="logs-container"></div>
+        <div style="text-align: center; margin-top: 30px;">
+            <button class="btn-main" onclick="location.reload()">إعادة النموذج 🔄</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const OWNER_ID = "أ / عبدالعزيز الفيفي - ثانوية الأمير عبدالمجيد";
+    function verifyIntegrity() {
+        const sign = document.getElementById('signature');
+        if (!sign || sign.innerText.trim() !== OWNER_ID) {
+            document.getElementById('protection-layer').style.display = 'flex';
+            document.getElementById('quiz-container').style.display = 'none';
+        }
+    }
+    setInterval(verifyIntegrity, 1000);
+
+    const questionsDatabase = [
+        { q: "منشار : خشب", opts: ["مقص : قماش", "مفتاح : باب", "مبرد : حديد", "ريشة : لوحة"], ans: "مقص : قماش", tip: "العلاقة هي (أداة ووظيفتها في القطع)؛ المنشار يقطع الخشب والمقص يقطع القماش.", cat: "تناظر" },
+        { q: "نحل : عسل", opts: ["دودة : حرير", "بقرة : حليب", "نخلة : رطب", "حقل : قمح"], ans: "دودة : حرير", tip: "العلاقة (كائن وما يفرزه/ينتجه من جسمه)؛ النحل يفرز العسل، ودودة القز تفرز الحرير.", cat: "تناظر" },
+        { q: "غمد : سيف", opts: ["حقيبة : كتب", "إصبع : خاتم", "ثوب : إنسان", "سور : حديقة"], ans: "حقيبة : كتب", tip: "العلاقة (احتواء وحماية)؛ الغمد هو المكان المخصص لحفظ السيف، والحقيبة هي المكان المخصص لحفظ الكتب.", cat: "تناظر" },
+        { q: "قائد : جيش", opts: ["مدير : موظفين", "معلم : مدرسة", "أب : منزل", "مدرب : لاعبين"], ans: "مدير : موظفين", tip: "العلاقة (إدارة وقيادة مجموعة منظمة)؛ القائد يرأس الجيش، والمدير يرأس الموظفين.", cat: "تناظر" },
+        { q: "سفينة : مرسى", opts: ["طائرة : مدرج", "سيارة : طريق", "قطار : قضبان", "خيل : إسطبل"], ans: "طائرة : مدرج", tip: "العلاقة (كائن ومكان توقفه/هبوطه الرسمي)؛ السفينة تقف في المرسى، والطائرة تقف في المدرج.", cat: "تناظر" },
+        { q: "بحر : سمك", opts: ["غابة : أشجار", "سماء : طيور", "صحراء : رمال", "حديقة : أزهار"], ans: "غابة : أشجار", tip: "العلاقة (مكان وكائنات تعيش فيه بشكل أصلي وثابت)؛ البحر موطن السمك، والغابة موطن الأشجار.", cat: "تناظر" },
+        { q: "حرارة : انصهار", opts: ["تفوق : نجاح", "نوم : رؤيا", "غرق : ماء", "نار : رماد"], ans: "تفوق : نجاح", tip: "العلاقة (سبب ونتيجة حتمية)؛ الحرارة تسبب الانصهار، والتفوق يسبب النجاح.", cat: "تناظر" },
+        { q: "محراب : مسجد", opts: ["منارة : مئذنة", "غصن : شجرة", "صفحة : كتاب", "مقود : سيارة"], ans: "غصن : شجرة", tip: "العلاقة (جزء ثابت ومميز في صدر الكل)؛ المحراب في مقدمة المسجد، والغصن جزء من الشجرة.", cat: "تناظر" },
+        { q: "الاعتذار ليس دليلاً على ........ ، بل هو دليل على نضج ........", opts: ["الضعف - العقل", "الخطأ - الشخصية", "الهزيمة - الروح", "الفشل - القلب"], ans: "الضعف - العقل", tip: "الاعتذار لا يعني أنك ضعيف، بل يعني أن عقلك نضج لدرجة تغليب المصلحة على الكبرياء.", cat: "إكمال جمل" },
+        { q: "يجب أن تكون نيتك ........ حتى لو كانت ظروفك ........", opts: ["حسنة - سيئة", "صادقة - قاسية", "واضحة - غامضة", "قوية - مهزوزة"], ans: "حسنة - سيئة", tip: "يعتمد إكمال الجملة على التضاد؛ النية الحسنة تظل ثابتة رغم الظروف السيئة.", cat: "إكمال جمل" },
+        { q: "إن طول ........ في عيوب الآخرين، يجعلك ........ عن إصلاح عيوبك.", opts: ["التفكير - تغفل", "الحديث - تسرع", "البحث - تهتم", "النظر - تنسى"], ans: "التفكير - تغفل", tip: "الانشغال بعيوب الناس يؤدي حتماً إلى الغفلة عن إصلاح عيوب الذات.", cat: "إكمال جمل" },
+        { q: "من أراد أن ........ فليتعلم كيف ........ أولاً.", opts: ["يقود - يطيع", "يربح - يخسر", "ينجح - يفشل", "يتكلم - يصمت"], ans: "يقود - يطيع", tip: "القيادة الناجحة تبدأ من تعلم الانضباط وطاعة الأنظمة.", cat: "إكمال جمل" },
+        { q: "الحياة مثل ........ ، إذا لم تتقدم فيها فستبقى في ........", opts: ["السباق - الخلف", "النهر - مكانك", "الدراجة - الأسفل", "المدرسة - البيت"], ans: "السباق - الخلف", tip: "تشبيه الحياة بالسباق يوحي بأن التوقف يعني التأخر الحتمي.", cat: "إكمال جمل" },
+        { q: "الأخلاق هي ........ التي تطل منها على ........ العالم.", opts: ["النافذة - جمال", "المرآة - حقيقة", "اللغة - قلوب", "البوابة - كنوز"], ans: "النافذة - جمال", tip: "الأخلاق هي الوسيلة التي تجعلك ترى الجوانب المضيئة في البشر.", cat: "إكمال جمل" },
+        { q: "لا تجعل ........ الماضي يفسد ........ الحاضر.", opts: ["أحزان - أفراح", "ذكريات - أحلام", "فشل - فرص", "غبار - هواء"], ans: "أحزان - أفراح", tip: "لا تسمح لآلام الماضي بتدمير لحظات الحاضر الجميلة.", cat: "إكمال جمل" },
+        { q: "من زاد حياؤه زاد طمعه، ومن كان له حياء كان له وقار.", opts: ["حياؤه", "طمعه", "وقار", "زاد"], ans: "طمعه", tip: "الخطأ في 'طمعه'؛ لأن الحياء يمنع الطمع. التصحيح: 'قل طمعه'.", cat: "خطأ سياقي" },
+        { q: "يجب عليك أن تبتسم دائماً، لأن الابتسامة تجعل القلوب تبتعد عنك.", opts: ["تبتسم", "دائماً", "تجعل", "تبتعد"], ans: "تبتعد", tip: "الابتسامة تقرب القلوب ولا تبعدها.", cat: "خطأ سياقي" },
+        { q: "العظمة ليست في ألا تسقط أبداً، بل في أن تظل ساقطاً كلما سقطت.", opts: ["العظمة", "تسقط", "تظل", "ساقطاً"], ans: "تظل", tip: "العظمة في 'النهوض' بعد السقوط وليس في البقاء ساقطاً.", cat: "خطأ سياقي" },
+        { q: "الناجح هو الذي يغلق فمه قبل أن يغلق الناس آذانهم، ويفتح أذنيه قبل أن يفتح الناس أفواههم.", opts: ["الناجح", "يغلق فمه", "يغلق الناس", "أفواههم"], ans: "يغلق الناس", tip: "الصواب أن 'يفتح' الناس آذانهم، أي يتحدث قبل أن يملوا.", cat: "خطأ سياقي" },
+        { q: "نحن لا نصنع المستقبل لأبنائنا، بل نصنع أبناءنا للماضي.", opts: ["نصنع", "المستقبل", "أبناءنا", "للماضي"], ans: "للماضي", tip: "التربية تهدف للمستقبل وليس للماضي.", cat: "خطأ سياقي" },
+        { q: "الصدق صفة قبيحة، يجب على كل إنسان أن يتحلى بها لينال رضا الله.", opts: ["الصدق", "قبيحة", "إنسان", "يتحلى"], ans: "قبيحة", tip: "الصدق صفة حميدة، لا يمكن وصف صفة يرضى الله عنها بالقبيحة.", cat: "خطأ سياقي" },
+        { text: "أشجار المانغروف تشكل نظاماً دفاعياً طبيعياً للسواحل، حيث تمتص قوة الأمواج وتمنع تآكل التربة.", q: "تستمد أشجار المانغروف صفتها 'الدفاعية' من كونها:", opts: ["تمتص قوة الأمواج", "توفر مأوى للأسماك", "تمنع تآكل التربة", "كلاهما (تمتص الأمواج وتمنع التآكل)"], ans: "كلاهما (تمتص الأمواج وتمنع التآكل)", tip: "الدفاع جغرافي؛ حماية الشاطئ من الأمواج ومن التآكل.", cat: "استيعاب" },
+        { text: "اللغة العربية تمتاز بخاصية الاشتقاق، وهذا يمنحها مرونة هائلة.", q: "المرونة في اللغة العربية ناتجة عن:", opts: ["كثرة الحروف", "خاصية الاشتقاق", "انتشارها العالمي", "صعوبة قواعدها"], ans: "خاصية الاشتقاق", tip: "النص ربط المرونة بشكل مباشر بـ 'خاصية الاشتقاق'.", cat: "استيعاب" },
+        { text: "يفرز الجسم هرمون الميلاتونين في الظلام التام، وهو المسؤول عن جودة النوم.", q: "المحفز الأساسي لإفراز الميلاتونين هو:", opts: ["ضوء الشاشات", "الظلام التام", "الأكل الصحي", "الرياضة"], ans: "الظلام التام", tip: "النص ذكر أن الإفراز يكون في 'الظلام التام'.", cat: "استيعاب" },
+        { text: "الذكاء الاصطناعي يفتقر للحس الإبداعي والعاطفة البشرية في اتخاذ القرارات.", q: "ما هو 'قصور' الذكاء الاصطناعي حسب النص؟", opts: ["بطء المعالجة", "نقص البيانات", "غياب الحس الإبداعي", "ارتفاع التكلفة"], ans: "غياب الحس الإبداعي", tip: "القصور المذكور هو 'الافتقار للحس الإبداعي والعاطفة'.", cat: "استيعاب" },
+        { text: "تحلية المياه في المملكة تهدف لسد العجز المائي المترتب على النمو السكاني السريع.", q: "التوسع في تحلية المياه سببه الرئيسي:", opts: ["توفر البحار", "النمو السكاني", "رخص المعدات", "كثرة الأمطار"], ans: "النمو السكاني", tip: "النص أرجع التوسع لسد العجز الناتج عن 'النمو السكاني'.", cat: "استيعاب" },
+        { text: "الاحتراق النفسي في العمل يؤدي إلى انخفاض الشغف والإنتاجية لدى الموظف.", q: "النتيجة المباشرة للاحتراق النفسي هي:", opts: ["زيادة الراتب", "انخفاض الإنتاجية", "حب العمل", "ترقية الموظف"], ans: "انخفاض الإنتاجية", tip: "النص ذكر أن الضغوط تؤدي لـ 'انخفاض الشغف والإنتاجية'.", cat: "استيعاب" },
+        { text: "إعادة التدوير تساهم في الحفاظ على الموارد وتقليل الانبعاثات الكربونية.", q: "العلاقة بين التدوير والانبعاثات الضارة علاقة:", opts: ["طردية", "عكسية", "تكاملية", "لا توجد علاقة"], ans: "عكسية", tip: "التدوير (يزيد) فيؤدي إلى (تقليل) الانبعاثات، وهذه علاقة عكسية.", cat: "استيعاب" },
+        { text: "تعتبر القراءة السريعة مهارة تتطلب تدريباً لتوسيع المدى البصري.", q: "تعتمد القراءة السريعة على:", opts: ["القراءة بصوت عالٍ", "توسيع المدى البصري", "حفظ النص", "تكرار الكلمات"], ans: "توسيع المدى البصري", tip: "النص ذكر أنها تتطلب 'توسيع المدى البصري'.", cat: "استيعاب" },
+        { q: "المفردة الشاذة: مكة - المدينة - القدس - الرياض", opts: ["مكة", "المدينة", "القدس", "الرياض"], ans: "الرياض", tip: "مكة والمدينة والقدس مدن مقدسة، بينما الرياض عاصمة سياسية.", cat: "مفردة شاذة" },
+        { q: "المفردة الشاذة: ذهب - فضة - نحاس - بلاستيك", opts: ["ذهب", "فضة", "نحاس", "بلاستيك"], ans: "بلاستيك", tip: "الذهب والفضة والنحاس معادن، بينما البلاستيك مادة صناعية.", cat: "مفردة شاذة" },
+        { q: "المفردة الشاذة: حليب - عصير - ماء - تمر", opts: ["حليب", "عصير", "ماء", "تمر"], ans: "تمر", tip: "الحليب والعصير والماء سوائل، بينما التمر مادة صلبة.", cat: "مفردة شاذة" },
+        { q: "المفردة الشاذة: أسد - نمر - فهد - أرنب", opts: ["أسد", "نمر", "فهد", "أرنب"], ans: "أرنب", tip: "الأسد والنمر والفهد حيوانات مفترسة، بينما الأرنب حيوان أليف.", cat: "مفردة شاذة" },
+        { q: "المفردة الشاذة: عطارد - المريخ - الزهرة - الشمس", opts: ["عطارد", "المريخ", "الزهرة", "الشمس"], ans: "الشمس", tip: "الشمس نجم، بينما البقية كواكب.", cat: "مفردة شاذة" },
+        { q: "ما الكلمة الأكثر ارتباطاً بـ 'بحر'؟", opts: ["سفينة", "طائرة", "قطار", "سيارة"], ans: "سفينة", tip: "السفينة وسيلة النقل الأساسية المرتبطة بالبحر.", cat: "ارتباط" },
+        { q: "الارتباط: 'طبيب : سماعة' مثل 'جندي : ........'", opts: ["معركة", "سلاح", "خوذة", "جيش"], ans: "سلاح", tip: "علاقة (شخص وأداته الأساسية)؛ الطبيب يستخدم السماعة والجندي يستخدم السلاح.", cat: "ارتباط" },
+        { q: "ما الكلمة التي لا تنتمي لمجموعة 'أدوات الكتابة'؟", opts: ["قلم", "ريشة", "حبر", "كتاب"], ans: "كتاب", tip: "الكتاب هو الوعاء الذي يُكتب فيه وليس أداة كتابة.", cat: "ارتباط" },
+        { q: "كلمة 'نحلة' ترتبط بـ 'خلية' كما 'صقر' يرتبط بـ:", opts: ["عش", "ريش", "مخلب", "طيران"], ans: "عش", tip: "علاقة (كائن ومسكنه)؛ النحلة تسكن الخلية والصقر يسكن العش.", cat: "ارتباط" },
+        { q: "الارتباط: 'فصل : مدرسة' مثل 'غرفة : ........'", opts: ["فندق", "شارع", "حديقة", "سيارة"], ans: "فندق", tip: "علاقة (جزء من كل)؛ الفصل جزء من المدرسة، والغرفة جزء من الفندق.", cat: "ارتباط" },
+        { q: "الارتباط: 'غصن : شجرة' مثل 'شاطئ : ........'", opts: ["بحر", "رمل", "سفينة", "صياد"], ans: "بحر", tip: "علاقة الجزء بالكل؛ الغصن جزء من الشجرة والشاطئ جزء من البحر.", cat: "ارتباط" }
+    ];
+
+    let currentQIdx = 0, totalScore = 0, timerObj, activeQuestions = [], sName = "", performanceLogs = [];
+    function shuffleArray(arr) { return arr.sort(() => Math.random() - 0.5); }
+
+    function beginQuiz() {
+        sName = document.getElementById('studentNameInput').value;
+        if(!sName.trim()) return alert("يجب إدخل الاسم للبدء.");
+        document.getElementById('user-name-label').innerText = sName;
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        activeQuestions = shuffleArray([...questionsDatabase]);
+        displayQuestion();
+    }
+
+    function displayQuestion() {
+        verifyIntegrity();
+        if(currentQIdx >= activeQuestions.length) return endQuizSession();
+        const qData = activeQuestions[currentQIdx];
+        document.getElementById('q-progress-label').innerText = `السؤال ${currentQIdx + 1} / 40`;
+        document.getElementById('question-label').innerText = qData.q;
+        document.getElementById('feedback-box').style.display = 'none';
+        document.getElementById('next-btn').classList.add('hidden');
+        
+        const pass = document.getElementById('passage-container');
+        if(qData.text) { pass.innerText = qData.text; pass.classList.remove('hidden'); }
+        else { pass.classList.add('hidden'); }
+
+        const optsGrid = document.getElementById('options-container');
+        optsGrid.innerHTML = '';
+        shuffleArray([...qData.opts]).forEach(o => {
+            const b = document.createElement('div');
+            b.className = 'opt-btn';
+            b.innerText = o;
+            b.onclick = () => checkSelectedAns(o, b);
+            optsGrid.appendChild(b);
+        });
+        runTimer();
+    }
+
+    function checkSelectedAns(selected, element) {
+        clearInterval(timerObj);
+        const qData = activeQuestions[currentQIdx];
+        const correct = (selected === qData.ans);
+        
+        document.querySelectorAll('.opt-btn').forEach(b => {
+            b.onclick = null;
+            if(b.innerText === qData.ans) b.classList.add('correct');
+            else if(b.innerText === selected) b.classList.add('wrong');
+        });
+
+        if(correct) totalScore++;
+        const fb = document.getElementById('feedback-box');
+        fb.style.display = 'block';
+        document.getElementById('fb-status-label').innerText = correct ? "إجابة موفقة! ✅" : "حاول مجدداً! ❌";
+        document.getElementById('fb-text-body').innerText = qData.tip;
+        document.getElementById('next-btn').classList.remove('hidden');
+        performanceLogs.push({ q: qData.q, cat: qData.cat, result: correct?'ok':'no', correctAns: qData.ans, explanation: qData.tip });
+    }
+
+    function runTimer() {
+        let timeLeft = 45;
+        const lbl = document.getElementById('timer-label');
+        lbl.innerText = timeLeft;
+        lbl.classList.remove('timer-low');
+        timerObj = setInterval(() => {
+            timeLeft--;
+            lbl.innerText = timeLeft;
+            if(timeLeft <= 10) lbl.classList.add('timer-low');
+            if(timeLeft <= 0) { clearInterval(timerObj); checkSelectedAns("تخطى الوقت", null); }
+        }, 1000);
+    }
+
+    function handleNext() { currentQIdx++; displayQuestion(); }
+
+    function endQuizSession() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('score-text').innerText = `${totalScore} / 40`;
+        document.getElementById('congrats-text').innerText = `انتهيت من النموذج (2) بنجاح يا ${sName}!`;
+        
+        const logsBox = document.getElementById('logs-container');
+        logsBox.innerHTML = '';
+        performanceLogs.forEach((l, i) => {
+            const card = document.createElement('div');
+            card.className = `log-card ${l.result==='ok'?'log-correct':'log-wrong'}`;
+            card.innerHTML = `<div class="watermark">© أ/ عبدالعزيز الفيفي</div><strong>س${i+1}: [${l.cat}] ${l.q}</strong><br>الإجابة الصحيحة: ${l.correctAns}<br><div style="margin-top:10px; font-size:0.9rem; border-top:1px solid #eee; padding-top:5px;">💡 الشرح: ${l.tip}</div>`;
+            logsBox.appendChild(card);
+        });
+    }
+</script>
+</body>
+</html>
